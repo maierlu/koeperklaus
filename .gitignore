@@ -1,0 +1,43 @@
+# Environment and sensitive data
+.env
+*.log
+
+# Data directories (SQLite databases and user data)
+data/
+!data/.gitkeep
+
+# Garmin credentials and session data
+**/GarminConnectConfig.json
+**/garth_session
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+.directory
+
+# Backup files
+*.backup
+*.bak
+
+# Temporary files
+tmp/
+temp/
+
+# Docker volumes and runtime data
+volumes/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Node.js
+node_modules/
+npm-debug.log*

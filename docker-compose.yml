@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # n8n workflow automation
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: koerperklaus-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-true}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=${TIMEZONE:-UTC}
+    volumes:
+      - ./data/n8n:/home/node/.n8n
+      - ./data/garmindb:/garmindb:ro  # Read-only access to GarminDB data
+      - ./data/config:/config:ro      # Read-only access to config
+    restart: unless-stopped
+    depends_on:
+      - garmindb
+
+  # GarminDB data collection service  
+  garmindb:
+    build: 
+      context: ./garmindb
+      dockerfile: Dockerfile
+    container_name: koerperklaus-garmindb
+    environment:
+      - TZ=${TIMEZONE:-UTC}
+    volumes:
+      - ./data/garmindb:/root/.GarminDb
+      - ./data/config:/config
+    restart: unless-stopped
+    # No ports exposed - controlled via n8n
+
+volumes:
+  garmindb_data:
+    driver: local
+  n8n_data:
+    driver: local
+
+networks:
+  default:
+    name: koerperklaus-network
