@@ -1,5 +1,4 @@
 {
-  "id": "activity-export-workflow",
   "name": "Activity Export Workflow",
   "nodes": [
     {
@@ -8,27 +7,19 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        240,
-        300
-      ]
+      "position": [240, 300]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://koerperklaus-garmindb:8080/sync",
-        "options": {
-          "timeout": 300000
-        }
+        "options": {"timeout": 300000}
       },
       "id": "sync-garmin",
       "name": "Sync Garmin Data",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        460,
-        300
-      ]
+      "position": [460, 300]
     },
     {
       "parameters": {
@@ -39,123 +30,157 @@
       "name": "Get Activities List",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        680,
-        300
-      ]
+      "position": [680, 300]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "activity_files",
-              "name": "activity_files",
-              "value": "={{ $json.files }}",
+              "id": "activities_data",
+              "name": "activities_data",
+              "value": "={{ $json.activities }}",
               "type": "array"
             }
           ]
-        }
+        },
+        "options": {}
       },
-      "id": "extract-files",
-      "name": "Extract File List",
+      "id": "extract-activities",
+      "name": "Extract Activities Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        900,
-        300
-      ]
+      "position": [900, 300]
     },
     {
       "parameters": {
-        "operation": "splitOutItems",
-        "fieldToSplitOut": "activity_files",
-        "include": "noOtherFields",
-        "options": {}
+        "mode": "jsonToBinary",
+        "convertAllData": false,
+        "sourceKey": "activities_data",
+        "destinationKey": "data",
+        "options": {
+          "fileName": "activities_data.json",
+          "mimeType": "application/json"
+        }
       },
-      "id": "split-files",
-      "name": "Split Into Items",
-      "type": "n8n-nodes-base.itemLists",
-      "typeVersion": 3,
-      "position": [
-        1120,
-        300
-      ]
+      "id": "convert-to-binary",
+      "name": "Convert Activities to File",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1,
+      "position": [1120, 300]
     },
     {
       "parameters": {
-        "url": "=http://koerperklaus-garmindb:8080/activities/files/{{ $json.activity_files }}",
-        "options": {}
+        "resource": "file",
+        "operation": "upload",
+        "fileObject": {
+          "fileData": "={{ $binary.data }}",
+          "fileName": "activities_data.json"
+        },
+        "purpose": "assistants"
       },
-      "id": "download-activity",
-      "name": "Download Activity JSON",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1340,
-        300
-      ]
+      "id": "upload-activities-file",
+      "name": "Upload Activities to OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1340, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
+        "operation": "create",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "name": "Training Plan Generator",
+        "instructions": "You are a professional cycling and running coach. Create comprehensive, personalized 7-day training plans based on recent workout data.",
+        "options": {
+          "fileIds": "={{ [$('Upload Activities to OpenAI').item.json.id] }}"
+        }
+      },
+      "id": "create-assistant",
+      "name": "Create Training Coach Assistant",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1560, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
+        "assistantId": "={{ $json.id }}",
+        "prompt": "define",
+        "text": "Context: You are a professional Cycling and Running Coach and your goal is to plan the next training week. I have uploaded my recent activity data as a JSON file that contains all my recent workouts from the last 14 days.\n\nPlease analyze the uploaded activity data file which contains my recent workout data.\n\nTask:\n1. First write a summary of the workouts I have done and how it has impacted my form\n2. Then plan my training for the next week. The training should be balanced between high and low intensity\n3. Try to add HR Zones based on my recent training and the goals of each training session",
+        "options": {
+          "attachments": "={{ [{ file_id: $('Upload Activities to OpenAI').item.json.id, tools: [{ type: 'code_interpreter' }] }] }}"
+        }
+      },
+      "id": "generate-training-plan",
+      "name": "Generate Training Plan",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1780, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [
-          {
-            "node": "Sync Garmin Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{"node": "Sync Garmin Data", "type": "main", "index": 0}]
       ]
     },
     "Sync Garmin Data": {
       "main": [
-        [
-          {
-            "node": "Get Activities List",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{"node": "Get Activities List", "type": "main", "index": 0}]
       ]
     },
     "Get Activities List": {
       "main": [
-        [
-          {
-            "node": "Extract File List",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{"node": "Extract Activities Data", "type": "main", "index": 0}]
       ]
     },
-    "Extract File List": {
+    "Extract Activities Data": {
       "main": [
-        [
-          {
-            "node": "Split Into Items",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{"node": "Convert Activities to File", "type": "main", "index": 0}]
       ]
     },
-    "Split Into Items": {
+    "Convert Activities to File": {
       "main": [
-        [
-          {
-            "node": "Download Activity JSON",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{"node": "Upload Activities to OpenAI", "type": "main", "index": 0}]
+      ]
+    },
+    "Upload Activities to OpenAI": {
+      "main": [
+        [{"node": "Create Training Coach Assistant", "type": "main", "index": 0}]
+      ]
+    },
+    "Create Training Coach Assistant": {
+      "main": [
+        [{"node": "Generate Training Plan", "type": "main", "index": 0}]
       ]
     }
   },
   "active": false,
-  "settings": {
-    "executionOrder": "v1"
-  }
+  "settings": {"executionOrder": "v1"},
+  "id": "activity-export-workflow",
+  "tags": []
 }

@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, send_from_directory, request
 import subprocess
 import sqlite3
 import json
@@ -70,10 +70,17 @@ def get_activities():
 
         conn.close()
 
+        # Also return the actual activity data
+        activities_data = []
+        for activity in activities:
+            activity_data = dict(activity)
+            activities_data.append(activity_data)
+
         return jsonify({
             "status": "success",
             "activities_count": len(activity_files),
             "files": activity_files,
+            "activities": activities_data,
             "download_url": "/activities/files/"
         })
 
@@ -86,6 +93,35 @@ def download_activity_file(filename):
         return send_from_directory("/tmp/activities", filename, as_attachment=True)
     except Exception as e:
         return jsonify({"error": str(e)}), 404
+
+@app.route('/activities/files/batch', methods=['POST'])
+def download_activity_files_batch():
+    try:
+        data = request.get_json()
+        filenames = data.get('files', [])
+
+        if not filenames:
+            return jsonify({"error": "No files specified"}), 400
+
+        activities = []
+        activities_dir = "/tmp/activities"
+
+        for filename in filenames:
+            filepath = os.path.join(activities_dir, filename)
+            if os.path.exists(filepath):
+                with open(filepath, 'r') as f:
+                    activity_data = json.load(f)
+                    activities.append(activity_data)
+            else:
+                return jsonify({"error": f"File not found: {filename}"}), 404
+
+        return jsonify({
+            "status": "success",
+            "activities": activities,
+            "count": len(activities)
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route('/status', methods=['GET'])
 def status():

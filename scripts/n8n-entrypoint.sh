@@ -11,7 +11,24 @@ until wget -q --spider http://localhost:5678/healthz 2>/dev/null; do
     sleep 5
 done
 
-echo "n8n is ready, importing workflows..."
+echo "n8n is ready, importing credentials and workflows..."
+
+# Import credentials first
+if [ -d "/backup/credentials" ]; then
+    echo "Importing credentials from directory: /backup/credentials"
+    for cred_file in /backup/credentials/*.json; do
+        if [ -f "$cred_file" ]; then
+            # Substitute environment variables in credential files
+            sed "s/\${OPENAI_API_KEY}/$OPENAI_API_KEY/g" "$cred_file" > "/tmp/$(basename $cred_file)"
+            /usr/local/bin/n8n import:credentials --input="/tmp/$(basename $cred_file)"
+            echo "Imported credential: $(basename $cred_file)"
+        fi
+    done
+    echo "Credentials imported successfully"
+else
+    echo "Credentials directory not found: /backup/credentials"
+fi
+
 # Import workflows (will replace existing ones with same ID)
 if [ -d "/backup/workflows" ]; then
     echo "Importing workflows from directory: /backup/workflows"
