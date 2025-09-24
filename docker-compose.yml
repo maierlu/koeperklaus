@@ -17,23 +17,28 @@ services:
       - ./data/n8n:/home/node/.n8n
       - ./data/garmindb:/garmindb:ro  # Read-only access to GarminDB data
       - ./data/config:/config:ro      # Read-only access to config
+      - ./n8n-workflows:/backup/workflows:ro  # Workflows to import
+      - ./scripts/n8n-entrypoint.sh:/custom-entrypoint.sh:ro  # Custom entrypoint
+    entrypoint: ["/bin/ash", "/custom-entrypoint.sh"]
     restart: unless-stopped
     depends_on:
       - garmindb
 
   # GarminDB data collection service  
   garmindb:
-    build: 
+    build:
       context: ./garmindb
       dockerfile: Dockerfile
     container_name: koerperklaus-garmindb
+    ports:
+      - "8080:8080"
     environment:
       - TZ=${TIMEZONE:-UTC}
     volumes:
       - ./data/garmindb:/root/.GarminDb
       - ./data/config:/config
+      - ./data/healthdata:/root/HealthData
     restart: unless-stopped
-    # No ports exposed - controlled via n8n
 
 volumes:
   garmindb_data:

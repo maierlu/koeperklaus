@@ -1,0 +1,161 @@
+{
+  "id": "activity-export-workflow",
+  "name": "Activity Export Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://koerperklaus-garmindb:8080/sync",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "sync-garmin",
+      "name": "Sync Garmin Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://koerperklaus-garmindb:8080/activities",
+        "options": {}
+      },
+      "id": "get-activities",
+      "name": "Get Activities List",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "activity_files",
+              "name": "activity_files",
+              "value": "={{ $json.files }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "extract-files",
+      "name": "Extract File List",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "splitOutItems",
+        "fieldToSplitOut": "activity_files",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "split-files",
+      "name": "Split Into Items",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://koerperklaus-garmindb:8080/activities/files/{{ $json.activity_files }}",
+        "options": {}
+      },
+      "id": "download-activity",
+      "name": "Download Activity JSON",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sync Garmin Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Garmin Data": {
+      "main": [
+        [
+          {
+            "node": "Get Activities List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Activities List": {
+      "main": [
+        [
+          {
+            "node": "Extract File List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract File List": {
+      "main": [
+        [
+          {
+            "node": "Split Into Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Into Items": {
+      "main": [
+        [
+          {
+            "node": "Download Activity JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

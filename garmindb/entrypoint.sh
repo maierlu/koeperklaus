@@ -33,7 +33,10 @@ else
 fi
 
 echo "🚀 GarminDB container ready!"
-echo "💡 Use 'docker exec koerperklaus-garmindb python garmindb-wrapper.py sync' to sync data"
+echo "🌐 Starting HTTP API on port 8080..."
+
+# Start HTTP API in background
+python api.py &
 
 # Execute the command
 exec "$@"
