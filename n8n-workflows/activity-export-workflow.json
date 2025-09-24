@@ -7,7 +7,8 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [240, 300],
+      "disabled": false
     },
     {
       "parameters": {
@@ -94,6 +95,101 @@
     {
       "parameters": {
         "resource": "assistant",
+        "operation": "list",
+        "options": {}
+      },
+      "id": "list-assistants",
+      "name": "List Existing Assistants",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1560, 200],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "assistant-exists",
+              "leftValue": "={{ $input.all().find(item => item.json.name === 'Training Plan Generator')?.json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "rightValue": ""
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "executeOnce": true
+        }
+      },
+      "id": "check-assistant-exists",
+      "name": "Check if Assistant Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 400]
+    },
+    {
+      "parameters": {
+        "operation": "limit",
+        "maxItems": 1,
+        "options": {}
+      },
+      "id": "limit-true-branch",
+      "name": "Limit True Branch",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [1780, 100]
+    },
+    {
+      "parameters": {
+        "operation": "limit",
+        "maxItems": 1,
+        "options": {}
+      },
+      "id": "limit-false-branch",
+      "name": "Limit False Branch",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [1780, 500]
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
+        "operation": "update",
+        "assistantId": "={{ $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator').json.id }}",
+        "options": {
+          "fileIds": "={{ [$('Upload Activities to OpenAI').item.json.id] }}"
+        }
+      },
+      "id": "use-existing-assistant",
+      "name": "Update Existing Assistant with File",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [2000, 100],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
         "operation": "create",
         "modelId": {
           "__rl": true,
@@ -111,7 +207,7 @@
       "name": "Create Training Coach Assistant",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1560, 300],
+      "position": [2000, 500],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
@@ -133,7 +229,7 @@
       "name": "Generate Training Plan",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1780, 300],
+      "position": [2220, 300],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
@@ -170,7 +266,33 @@
     },
     "Upload Activities to OpenAI": {
       "main": [
+        [{"node": "List Existing Assistants", "type": "main", "index": 0}]
+      ]
+    },
+    "List Existing Assistants": {
+      "main": [
+        [{"node": "Check if Assistant Exists", "type": "main", "index": 0}]
+      ]
+    },
+    "Check if Assistant Exists": {
+      "main": [
+        [{"node": "Limit True Branch", "type": "main", "index": 0}],
+        [{"node": "Limit False Branch", "type": "main", "index": 0}]
+      ]
+    },
+    "Limit True Branch": {
+      "main": [
+        [{"node": "Update Existing Assistant with File", "type": "main", "index": 0}]
+      ]
+    },
+    "Limit False Branch": {
+      "main": [
         [{"node": "Create Training Coach Assistant", "type": "main", "index": 0}]
+      ]
+    },
+    "Update Existing Assistant with File": {
+      "main": [
+        [{"node": "Generate Training Plan", "type": "main", "index": 0}]
       ]
     },
     "Create Training Coach Assistant": {
