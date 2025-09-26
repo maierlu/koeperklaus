@@ -10,12 +10,28 @@ app = Flask(__name__)
 @app.route('/sync', methods=['POST'])
 def sync_garmin():
     try:
-        result = subprocess.run(['garmindb_cli.py', '-d', '-i', '-a', '-l'],
-                              capture_output=True, text=True, timeout=300)
+        # Calculate date range for last 14 days
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=14)
+
+        # Format dates for garmindb_cli
+        start_date_str = start_date.strftime('%Y-%m-%d')
+        end_date_str = end_date.strftime('%Y-%m-%d')
+
+        # Sync with date range to focus on recent activities
+        result = subprocess.run([
+            'garmindb_cli.py',
+            '--download', '--import', '--analyze',
+            '--start-date', start_date_str,
+            '--end-date', end_date_str,
+            '--latest'  # Get the latest data from Garmin Connect
+        ], capture_output=True, text=True, timeout=300)
+
         return jsonify({
             "status": "success",
-            "message": "Sync completed",
-            "output": result.stdout
+            "message": f"Sync completed for {start_date_str} to {end_date_str}",
+            "output": result.stdout,
+            "date_range": {"start": start_date_str, "end": end_date_str}
         })
     except subprocess.TimeoutExpired:
         return jsonify({"status": "error", "message": "Sync timeout"}), 500
@@ -127,9 +143,29 @@ def download_activity_files_batch():
 def status():
     try:
         result = subprocess.run(['garmindb_cli.py', '--version'], capture_output=True, text=True)
-        return jsonify({"status": "healthy", "version": result.stdout.strip()})
-    except:
-        return jsonify({"status": "unhealthy"}), 500
+
+        # Also check the most recent activity date
+        db_path = "/root/HealthData/DBs/garmin_activities.db"
+        if os.path.exists(db_path):
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            cursor.execute("SELECT MAX(start_time) FROM activities")
+            latest_activity = cursor.fetchone()[0]
+            conn.close()
+
+            return jsonify({
+                "status": "healthy",
+                "version": result.stdout.strip(),
+                "latest_activity": latest_activity
+            })
+        else:
+            return jsonify({
+                "status": "healthy",
+                "version": result.stdout.strip(),
+                "latest_activity": "No database found"
+            })
+    except Exception as e:
+        return jsonify({"status": "unhealthy", "error": str(e)}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080)

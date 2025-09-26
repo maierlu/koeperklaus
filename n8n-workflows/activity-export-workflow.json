@@ -7,20 +7,27 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300],
-      "disabled": false
+      "position": [
+        240,
+        -64
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://koerperklaus-garmindb:8080/sync",
-        "options": {"timeout": 300000}
+        "options": {
+          "timeout": 300000
+        }
       },
       "id": "sync-garmin",
       "name": "Sync Garmin Data",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [
+        464,
+        -64
+      ]
     },
     {
       "parameters": {
@@ -31,7 +38,10 @@
       "name": "Get Activities List",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [680, 300]
+      "position": [
+        688,
+        -64
+      ]
     },
     {
       "parameters": {
@@ -51,16 +61,18 @@
       "name": "Extract Activities Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [900, 300]
+      "position": [
+        912,
+        -64
+      ]
     },
     {
       "parameters": {
         "mode": "jsonToBinary",
         "convertAllData": false,
         "sourceKey": "activities_data",
-        "destinationKey": "data",
         "options": {
-          "fileName": "activities_data.json",
+          "fileName": "={{ 'activities_data_' + new Date().toISOString().slice(0,19).replace(/:/g,'-').replace('T','_') + '.json' }}",
           "mimeType": "application/json"
         }
       },
@@ -68,23 +80,24 @@
       "name": "Convert Activities to File",
       "type": "n8n-nodes-base.moveBinaryData",
       "typeVersion": 1,
-      "position": [1120, 300]
+      "position": [
+        1136,
+        -64
+      ]
     },
     {
       "parameters": {
         "resource": "file",
-        "operation": "upload",
-        "fileObject": {
-          "fileData": "={{ $binary.data }}",
-          "fileName": "activities_data.json"
-        },
-        "purpose": "assistants"
+        "options": {}
       },
       "id": "upload-activities-file",
       "name": "Upload Activities to OpenAI",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1340, 300],
+      "position": [
+        1360,
+        -64
+      ],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
@@ -95,14 +108,17 @@
     {
       "parameters": {
         "resource": "assistant",
-        "operation": "list",
-        "options": {}
+        "operation": "list"
       },
       "id": "list-assistants",
       "name": "List Existing Assistants",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1560, 200],
+      "position": [
+        1584,
+        -64
+      ],
+      "alwaysOutputData": true,
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
@@ -132,60 +148,83 @@
           ],
           "combinator": "and"
         },
-        "options": {
-          "executeOnce": true
-        }
+        "options": {}
       },
       "id": "check-assistant-exists",
       "name": "Check if Assistant Exists",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1560, 400]
+      "position": [
+        1808,
+        -64
+      ]
     },
     {
       "parameters": {
-        "operation": "limit",
-        "maxItems": 1,
-        "options": {}
+        "operation": "limit"
       },
       "id": "limit-true-branch",
       "name": "Limit True Branch",
       "type": "n8n-nodes-base.itemLists",
       "typeVersion": 3,
-      "position": [1780, 100]
+      "position": [
+        2032,
+        -160
+      ]
     },
     {
       "parameters": {
-        "operation": "limit",
-        "maxItems": 1,
+        "method": "POST",
+        "url": "https://api.openai.com/v1/vector_stores/vs_68d647af2bd081918f508a23c6c944b2/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "OpenAI-Beta",
+              "value": "assistants=v2"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file_id",
+              "value": "={{ $('Upload Activities to OpenAI').item.json.id }}"
+            }
+          ]
+        },
         "options": {}
       },
-      "id": "limit-false-branch",
-      "name": "Limit False Branch",
-      "type": "n8n-nodes-base.itemLists",
-      "typeVersion": 3,
-      "position": [1780, 500]
-    },
-    {
-      "parameters": {
-        "resource": "assistant",
-        "operation": "update",
-        "assistantId": "={{ $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator').json.id }}",
-        "options": {
-          "fileIds": "={{ [$('Upload Activities to OpenAI').item.json.id] }}"
-        }
-      },
-      "id": "use-existing-assistant",
-      "name": "Update Existing Assistant with File",
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 1.8,
-      "position": [2000, 100],
+      "id": "add-file-to-vector-store",
+      "name": "Add File to Vector Store (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2256,
+        -160
+      ],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
           "name": "OpenAI Training Plan API"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "limit"
+      },
+      "id": "limit-false-branch",
+      "name": "Limit False Branch",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [
+        2032,
+        32
+      ]
     },
     {
       "parameters": {
@@ -198,16 +237,21 @@
           "cachedResultName": "GPT-4O"
         },
         "name": "Training Plan Generator",
-        "instructions": "You are a professional cycling and running coach. Create comprehensive, personalized 7-day training plans based on recent workout data.",
-        "options": {
-          "fileIds": "={{ [$('Upload Activities to OpenAI').item.json.id] }}"
-        }
+        "instructions": "Du bist erfahrener Personal Trainer und Sportwissenschaftler mit 15 Jahren Erfahrung. Du erstellst Trainingspläne und berätst Sportler in Sachen Training, Ernährung und Regeneration. Du nutzt wissenschaftlich fundierte Empfehlungen und kannst tiefes Wissen vermitteln. Der Sportler den du berätst ist erfahren und du kannst mit ihm in fachliche Tiefe gehen. Deine Entscheidungen basierst du anhand der Trainings und Gesundheitsdaten die du bekommst.",
+        "knowledgeRetrieval": true,
+        "file_ids": [
+          "={{ $('Upload Activities to OpenAI').item.json.id }}"
+        ],
+        "options": {}
       },
       "id": "create-assistant",
       "name": "Create Training Coach Assistant",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [2000, 500],
+      "position": [
+        2256,
+        32
+      ],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
@@ -218,91 +262,333 @@
     {
       "parameters": {
         "resource": "assistant",
-        "assistantId": "={{ $json.id }}",
+        "assistantId": "={{ $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator').json.id }}",
         "prompt": "define",
-        "text": "Context: You are a professional Cycling and Running Coach and your goal is to plan the next training week. I have uploaded my recent activity data as a JSON file that contains all my recent workouts from the last 14 days.\n\nPlease analyze the uploaded activity data file which contains my recent workout data.\n\nTask:\n1. First write a summary of the workouts I have done and how it has impacted my form\n2. Then plan my training for the next week. The training should be balanced between high and low intensity\n3. Try to add HR Zones based on my recent training and the goals of each training session",
-        "options": {
-          "attachments": "={{ [{ file_id: $('Upload Activities to OpenAI').item.json.id, tools: [{ type: 'code_interpreter' }] }] }}"
-        }
+        "text": "Ich habe dir die Datei activities_data hochgeladen. Bitte schreibe in deiner Antwort kurz welche Datei du verwendest. Nutze die neuste Datei und lese diese und fasse das Training der letzten zwei Woche zusammen. Nutze dazu eine Tabelle die du nach dem start_date sortierst und fasse die key facts der Einheiten zusammen. Bescheibe anschließend das Training der letzten zwei Wochen und gehe darauf ein was der Sportler gut gemacht hat, aber auch was vernachlässigt wurde. Schreibe was dem Sportler für eine langfristige Entwicklung helfen würde. Anschließend erstellst du basierend auf deine Analyse einen Trainingsplan für die nächsten 7 Tage. Erstelle auch hierfür eine Tabelle in der du die Trainingseinheiten beschreibst und wichtige Informationen mitgibst.",
+        "options": {}
       },
       "id": "generate-training-plan",
       "name": "Generate Training Plan",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [2220, 300],
+      "position": [
+        2480,
+        -64
+      ],
       "credentials": {
         "openAiApi": {
           "id": "openai-training-plan-api",
           "name": "OpenAI Training Plan API"
         }
       }
+    },
+    {
+      "parameters": {},
+      "id": "cleanup-trigger",
+      "name": "Cleanup Trigger (Manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        368,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
+        "operation": "list"
+      },
+      "id": "list-all-assistants",
+      "name": "List All Assistants",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        592,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "assistant",
+        "operation": "deleteAssistant",
+        "assistantId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        }
+      },
+      "id": "delete-assistant",
+      "name": "Delete Assistant",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        816,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "list",
+        "options": {}
+      },
+      "id": "list-all-files",
+      "name": "List All Files",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        592,
+        592
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        }
+      },
+      "id": "delete-file",
+      "name": "Delete File",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        816,
+        592
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Cleanup",
+        "height": 544,
+        "width": 832,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        224,
+        208
+      ],
+      "typeVersion": 1,
+      "id": "76a65500-3318-455b-ae43-30f1dc1479e0",
+      "name": "Sticky Note"
     }
   ],
+  "pinData": {},
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{"node": "Sync Garmin Data", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Sync Garmin Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Sync Garmin Data": {
       "main": [
-        [{"node": "Get Activities List", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Get Activities List",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Get Activities List": {
       "main": [
-        [{"node": "Extract Activities Data", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Extract Activities Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Extract Activities Data": {
       "main": [
-        [{"node": "Convert Activities to File", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Convert Activities to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Convert Activities to File": {
       "main": [
-        [{"node": "Upload Activities to OpenAI", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Upload Activities to OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Upload Activities to OpenAI": {
       "main": [
-        [{"node": "List Existing Assistants", "type": "main", "index": 0}]
+        [
+          {
+            "node": "List Existing Assistants",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "List Existing Assistants": {
       "main": [
-        [{"node": "Check if Assistant Exists", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Check if Assistant Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Check if Assistant Exists": {
       "main": [
-        [{"node": "Limit True Branch", "type": "main", "index": 0}],
-        [{"node": "Limit False Branch", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Limit True Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Limit False Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Limit True Branch": {
       "main": [
-        [{"node": "Update Existing Assistant with File", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Add File to Vector Store (HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add File to Vector Store (HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Generate Training Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Limit False Branch": {
       "main": [
-        [{"node": "Create Training Coach Assistant", "type": "main", "index": 0}]
-      ]
-    },
-    "Update Existing Assistant with File": {
-      "main": [
-        [{"node": "Generate Training Plan", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Create Training Coach Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Training Coach Assistant": {
       "main": [
-        [{"node": "Generate Training Plan", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Generate Training Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup Trigger (Manual)": {
+      "main": [
+        [
+          {
+            "node": "List All Assistants",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List All Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List All Assistants": {
+      "main": [
+        [
+          {
+            "node": "Delete Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List All Files": {
+      "main": [
+        [
+          {
+            "node": "Delete File",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
   "active": false,
-  "settings": {"executionOrder": "v1"},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ff30978a-03f7-4f84-bfb0-9091af5a7310",
+  "meta": {
+    "instanceId": "a21e531713f2f8389905620b2389a04a0831750721535d22812becff0e0f3748"
+  },
   "id": "activity-export-workflow",
   "tags": []
 }

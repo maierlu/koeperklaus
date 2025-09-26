@@ -11,9 +11,8 @@ RUN pip install --no-cache-dir garmindb==3.6.4 flask
 # Create app directory
 WORKDIR /app
 
-# Copy API and wrapper scripts
+# Copy API and entrypoint scripts
 COPY api.py ./
-COPY garmindb-wrapper.py ./
 COPY entrypoint.sh ./
 
 # Make scripts executable
