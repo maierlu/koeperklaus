@@ -108,7 +108,8 @@
     {
       "parameters": {
         "resource": "assistant",
-        "operation": "list"
+        "operation": "list",
+        "simplify": false
       },
       "id": "list-assistants",
       "name": "List Existing Assistants",
@@ -175,7 +176,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.openai.com/v1/vector_stores/vs_68d647af2bd081918f508a23c6c944b2/files",
+        "url": "={{ 'https://api.openai.com/v1/vector_stores/' + $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator').json.tool_resources.file_search.vector_store_ids[0] + '/files' }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "openAiApi",
         "sendHeaders": true,
@@ -232,12 +233,12 @@
         "operation": "create",
         "modelId": {
           "__rl": true,
-          "value": "gpt-4o",
+          "value": "gpt-4o-2024-08-06",
           "mode": "list",
-          "cachedResultName": "GPT-4O"
+          "cachedResultName": "GPT-4o (August 2024)"
         },
         "name": "Training Plan Generator",
-        "instructions": "Du bist erfahrener Personal Trainer und Sportwissenschaftler mit 15 Jahren Erfahrung. Du erstellst Trainingspläne und berätst Sportler in Sachen Training, Ernährung und Regeneration. Du nutzt wissenschaftlich fundierte Empfehlungen und kannst tiefes Wissen vermitteln. Der Sportler den du berätst ist erfahren und du kannst mit ihm in fachliche Tiefe gehen. Deine Entscheidungen basierst du anhand der Trainings und Gesundheitsdaten die du bekommst.",
+        "instructions": "You are an experienced personal trainer and sports scientist with 15 years of experience. You create training plans and advise athletes on training, nutrition, and recovery. You use scientifically-backed recommendations and can convey deep knowledge. The athlete you advise is experienced, and you can engage with them at a technical level. You base your decisions on the training and health data you receive.",
         "knowledgeRetrieval": true,
         "file_ids": [
           "={{ $('Upload Activities to OpenAI').item.json.id }}"
@@ -262,9 +263,9 @@
     {
       "parameters": {
         "resource": "assistant",
-        "assistantId": "={{ $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator').json.id }}",
+        "assistantId": "={{ $json.id && $json.id.startsWith('asst_') ? $json.id : $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator')?.json.id }}",
         "prompt": "define",
-        "text": "Ich habe dir die Datei activities_data hochgeladen. Bitte schreibe in deiner Antwort kurz welche Datei du verwendest. Nutze die neuste Datei und lese diese und fasse das Training der letzten zwei Woche zusammen. Nutze dazu eine Tabelle die du nach dem start_date sortierst und fasse die key facts der Einheiten zusammen. Bescheibe anschließend das Training der letzten zwei Wochen und gehe darauf ein was der Sportler gut gemacht hat, aber auch was vernachlässigt wurde. Schreibe was dem Sportler für eine langfristige Entwicklung helfen würde. Anschließend erstellst du basierend auf deine Analyse einen Trainingsplan für die nächsten 7 Tage. Erstelle auch hierfür eine Tabelle in der du die Trainingseinheiten beschreibst und wichtige Informationen mitgibst.",
+        "text": "I have uploaded the activities_data file to you. Please briefly state in your response which file you are using. Use the newest file and read it, then summarize the training from the last two weeks. Use a table sorted by start_date and summarize the key facts of each session. Then describe the training of the last two weeks, highlighting what the athlete did well and what was neglected. Write what would help the athlete for long-term development. Finally, based on your analysis, create a training plan for the next 7 days. Also create a table for this that describes the training sessions and provides important information.",
         "options": {}
       },
       "id": "generate-training-plan",
@@ -386,8 +387,95 @@
     },
     {
       "parameters": {
-        "content": "## Cleanup",
-        "height": 544,
+        "method": "GET",
+        "url": "https://api.openai.com/v1/vector_stores",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "OpenAI-Beta",
+              "value": "assistants=v2"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "list-all-vector-stores",
+      "name": "List All Vector Stores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        592,
+        784
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "vector_stores",
+              "name": "vector_stores",
+              "value": "={{ $json.data }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-vector-stores",
+      "name": "Extract Vector Stores Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ 'https://api.openai.com/v1/vector_stores/' + $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "OpenAI-Beta",
+              "value": "assistants=v2"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "delete-vector-store",
+      "name": "Delete Vector Store",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        928,
+        784
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Cleanup\n\nThis section handles cleanup of OpenAI resources:\n- Assistants\n- Files  \n- Vector Stores\n\nUse this to avoid unnecessary billing charges.",
+        "height": 736,
         "width": 832,
         "color": 3
       },
@@ -554,6 +642,11 @@
             "node": "List All Files",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "List All Vector Stores",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -579,13 +672,35 @@
           }
         ]
       ]
+    },
+    "List All Vector Stores": {
+      "main": [
+        [
+          {
+            "node": "Extract Vector Stores Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Vector Stores Data": {
+      "main": [
+        [
+          {
+            "node": "Delete Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "ff30978a-03f7-4f84-bfb0-9091af5a7310",
+  "versionId": "1955ad5f-a577-42d8-877e-e70a341ba529",
   "meta": {
     "instanceId": "a21e531713f2f8389905620b2389a04a0831750721535d22812becff0e0f3748"
   },
