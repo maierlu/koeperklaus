@@ -10,31 +10,101 @@ app = Flask(__name__)
 @app.route('/sync', methods=['POST'])
 def sync_garmin():
     try:
-        # Calculate date range for last 14 days
-        end_date = datetime.now()
-        start_date = end_date - timedelta(days=14)
-
-        # Format dates for garmindb_cli
-        start_date_str = start_date.strftime('%Y-%m-%d')
-        end_date_str = end_date.strftime('%Y-%m-%d')
-
-        # Sync with date range to focus on recent activities
+        # Sync with correct garmindb_cli.py parameters
         result = subprocess.run([
             'garmindb_cli.py',
             '--download', '--import', '--analyze',
-            '--start-date', start_date_str,
-            '--end-date', end_date_str,
+            '--all',  # Download all data types (activities, monitoring, sleep, rhr, weight)
             '--latest'  # Get the latest data from Garmin Connect
         ], capture_output=True, text=True, timeout=300)
 
         return jsonify({
             "status": "success",
-            "message": f"Sync completed for {start_date_str} to {end_date_str}",
-            "output": result.stdout,
-            "date_range": {"start": start_date_str, "end": end_date_str}
+            "message": "Sync completed - downloaded latest data from Garmin Connect",
+            "output": result.stdout
         })
     except subprocess.TimeoutExpired:
         return jsonify({"status": "error", "message": "Sync timeout"}), 500
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/health', methods=['GET'])
+def get_health_data():
+    try:
+        # Calculate date range for last 14 days
+        cutoff_date = datetime.now() - timedelta(days=14)
+        health_data = {}
+
+        # Sleep data from garmin_summary.db
+        try:
+            summary_db_path = "/root/HealthData/DBs/garmin_summary.db"
+            if os.path.exists(summary_db_path):
+                conn = sqlite3.connect(summary_db_path)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+
+                # Get daily summaries - the main health metrics
+                summary_query = """
+                SELECT day, hr_avg, hr_min, hr_max, rhr_avg, rhr_min, rhr_max,
+                       inactive_hr_avg, weight_avg, stress_avg,
+                       intensity_time, moderate_activity_time, vigorous_activity_time,
+                       steps, steps_goal, floors, floors_goal,
+                       sleep_avg, rem_sleep_avg, calories_avg, calories_bmr_avg,
+                       calories_active_avg, calories_goal, calories_consumed_avg,
+                       activities, activities_calories, activities_distance,
+                       hydration_avg, spo2_avg, rr_waking_avg
+                FROM days_summary
+                WHERE day > ?
+                ORDER BY day DESC
+                """
+                cursor.execute(summary_query, (cutoff_date.date(),))
+                daily_data = [dict(row) for row in cursor.fetchall()]
+                health_data['daily_summaries'] = daily_data
+
+                conn.close()
+        except Exception as e:
+            health_data['summary_error'] = str(e)
+
+
+        return jsonify({
+            "status": "success",
+            "health_data": health_data,
+            "date_range": {
+                "start": cutoff_date.strftime('%Y-%m-%d'),
+                "end": datetime.now().strftime('%Y-%m-%d')
+            }
+        })
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/comprehensive-data', methods=['GET'])
+def get_comprehensive_data():
+    try:
+        # Get activities data (reuse existing logic)
+        activities_response = get_activities()
+        activities_data = activities_response.get_json()
+
+        # Get health data
+        health_response = get_health_data()
+        health_data = health_response.get_json()
+
+        # Combine both datasets
+        comprehensive_data = {
+            "activities": activities_data.get("activities", []),
+            "health": health_data.get("health_data", {}),
+            "summary": {
+                "activities_count": activities_data.get("activities_count", 0),
+                "date_range": activities_data.get("date_range", {}),
+                "data_types": ["activities", "sleep", "heart_rate", "stress", "hrv", "body_composition"]
+            }
+        }
+
+        return jsonify({
+            "status": "success",
+            "comprehensive_data": comprehensive_data
+        })
+
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

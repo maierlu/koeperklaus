@@ -31,11 +31,11 @@
     },
     {
       "parameters": {
-        "url": "http://koerperklaus-garmindb:8080/activities",
+        "url": "http://koerperklaus-garmindb:8080/comprehensive-data",
         "options": {}
       },
       "id": "get-activities",
-      "name": "Get Activities List",
+      "name": "Get Comprehensive Health Data",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -48,17 +48,17 @@
         "assignments": {
           "assignments": [
             {
-              "id": "activities_data",
-              "name": "activities_data",
-              "value": "={{ $json.activities }}",
-              "type": "array"
+              "id": "comprehensive_data",
+              "name": "comprehensive_data",
+              "value": "={{ $json.comprehensive_data }}",
+              "type": "object"
             }
           ]
         },
         "options": {}
       },
-      "id": "extract-activities",
-      "name": "Extract Activities Data",
+      "id": "extract-comprehensive-data",
+      "name": "Extract Comprehensive Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -70,14 +70,14 @@
       "parameters": {
         "mode": "jsonToBinary",
         "convertAllData": false,
-        "sourceKey": "activities_data",
+        "sourceKey": "comprehensive_data",
         "options": {
-          "fileName": "={{ 'activities_data_' + new Date().toISOString().slice(0,19).replace(/:/g,'-').replace('T','_') + '.json' }}",
+          "fileName": "={{ 'health_training_data_' + new Date().toISOString().slice(0,19).replace(/:/g,'-').replace('T','_') + '.json' }}",
           "mimeType": "application/json"
         }
       },
       "id": "convert-to-binary",
-      "name": "Convert Activities to File",
+      "name": "Convert Health Data to File",
       "type": "n8n-nodes-base.moveBinaryData",
       "typeVersion": 1,
       "position": [
@@ -91,7 +91,7 @@
         "options": {}
       },
       "id": "upload-activities-file",
-      "name": "Upload Activities to OpenAI",
+      "name": "Upload Health Data to OpenAI",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
       "position": [
@@ -193,7 +193,7 @@
           "parameters": [
             {
               "name": "file_id",
-              "value": "={{ $('Upload Activities to OpenAI').item.json.id }}"
+              "value": "={{ $('Upload Health Data to OpenAI').item.json.id }}"
             }
           ]
         },
@@ -238,10 +238,10 @@
           "cachedResultName": "GPT-4o (August 2024)"
         },
         "name": "Training Plan Generator",
-        "instructions": "You are an experienced personal trainer and sports scientist with 15 years of experience. You create training plans and advise athletes on training, nutrition, and recovery. You use scientifically-backed recommendations and can convey deep knowledge. The athlete you advise is experienced, and you can engage with them at a technical level. You base your decisions on the training and health data you receive.",
+        "instructions": "You are an experienced personal trainer and sports scientist with 15 years of experience specializing in data-driven training optimization. You create personalized training plans by analyzing comprehensive health and performance data including activities, sleep patterns, heart rate variability (HRV), resting heart rate, stress levels, and recovery metrics. You use scientifically-backed recommendations and can convey deep knowledge about training periodization, recovery science, and physiological adaptation. The athlete you advise is experienced, and you can engage with them at a technical level. You base your decisions on the comprehensive training and health data you receive, always considering the athlete's recovery state, sleep quality, and stress levels when prescribing training loads.",
         "knowledgeRetrieval": true,
         "file_ids": [
-          "={{ $('Upload Activities to OpenAI').item.json.id }}"
+          "={{ $('Upload Health Data to OpenAI').item.json.id }}"
         ],
         "options": {}
       },
@@ -265,7 +265,7 @@
         "resource": "assistant",
         "assistantId": "={{ $json.id && $json.id.startsWith('asst_') ? $json.id : $('List Existing Assistants').all().find(item => item.json.name === 'Training Plan Generator')?.json.id }}",
         "prompt": "define",
-        "text": "I have uploaded the activities_data file to you. Please briefly state in your response which file you are using. Use the newest file and read it, then summarize the training from the last two weeks. Use a table sorted by start_date and summarize the key facts of each session. Then describe the training of the last two weeks, highlighting what the athlete did well and what was neglected. Write what would help the athlete for long-term development. Finally, based on your analysis, create a training plan for the next 7 days. Also create a table for this that describes the training sessions and provides important information.",
+        "text": "I have uploaded comprehensive health and training data to you. Please briefly state which file you are using. Use the newest file and read it completely, analyzing both the activities data and health metrics including sleep, HRV, resting heart rate, stress levels, and recovery data.\n\nPlease provide:\n\n1. **Health Status Summary**: Create a table showing key health metrics over the last 14 days (sleep quality, resting HR trends, HRV status, stress levels, recovery indicators)\n\n2. **Training Analysis**: Create a table sorted by date summarizing each training session with key facts and physiological responses\n\n3. **Holistic Assessment**: Analyze the relationship between training load, recovery metrics, sleep quality, and performance. Highlight what the athlete did well and what areas need attention (training, recovery, sleep hygiene)\n\n4. **Recovery & Readiness Analysis**: Assess the athlete's current recovery state based on HRV trends, sleep data, and stress levels\n\n5. **Personalized Recommendations**: Based on the comprehensive data analysis, provide specific recommendations for training optimization, recovery protocols, and lifestyle adjustments\n\n6. **7-Day Training Plan**: Create a detailed training plan that considers current recovery state, sleep quality trends, and stress levels. Include a table with training sessions, intensity zones, expected physiological adaptations, and recovery recommendations for each day.\n\nEnsure all recommendations are scientifically sound and consider the athlete's current physiological state as indicated by the health metrics.",
         "options": {}
       },
       "id": "generate-training-plan",
@@ -506,47 +506,47 @@
       "main": [
         [
           {
-            "node": "Get Activities List",
+            "node": "Get Comprehensive Health Data",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get Activities List": {
+    "Get Comprehensive Health Data": {
       "main": [
         [
           {
-            "node": "Extract Activities Data",
+            "node": "Extract Comprehensive Data",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Extract Activities Data": {
+    "Extract Comprehensive Data": {
       "main": [
         [
           {
-            "node": "Convert Activities to File",
+            "node": "Convert Health Data to File",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Convert Activities to File": {
+    "Convert Health Data to File": {
       "main": [
         [
           {
-            "node": "Upload Activities to OpenAI",
+            "node": "Upload Health Data to OpenAI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Upload Activities to OpenAI": {
+    "Upload Health Data to OpenAI": {
       "main": [
         [
           {
