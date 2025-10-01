@@ -19,7 +19,10 @@ if [ -d "/backup/credentials" ]; then
     for cred_file in /backup/credentials/*.json; do
         if [ -f "$cred_file" ]; then
             # Substitute environment variables in credential files
-            sed "s/\${OPENAI_API_KEY}/$OPENAI_API_KEY/g" "$cred_file" > "/tmp/$(basename $cred_file)"
+            sed -e "s/\${OPENAI_API_KEY}/$OPENAI_API_KEY/g" \
+                -e "s/\${STRAVA_CLIENT_ID}/$STRAVA_CLIENT_ID/g" \
+                -e "s/\${STRAVA_CLIENT_SECRET}/$STRAVA_CLIENT_SECRET/g" \
+                "$cred_file" > "/tmp/$(basename $cred_file)"
             /usr/local/bin/n8n import:credentials --input="/tmp/$(basename $cred_file)"
             echo "Imported credential: $(basename $cred_file)"
         fi

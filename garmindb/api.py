@@ -10,17 +10,17 @@ app = Flask(__name__)
 @app.route('/sync', methods=['POST'])
 def sync_garmin():
     try:
-        # Sync with correct garmindb_cli.py parameters
+        # Comprehensive sync with all historical data for athlete profile creation
         result = subprocess.run([
             'garmindb_cli.py',
             '--download', '--import', '--analyze',
-            '--all',  # Download all data types (activities, monitoring, sleep, rhr, weight)
-            '--latest'  # Get the latest data from Garmin Connect
-        ], capture_output=True, text=True, timeout=300)
+            '--all',     # Download all data types (activities, monitoring, sleep, rhr, weight)
+            '--latest'   # With config set to 10,000 activities and start dates from 2018, this gets comprehensive historical data
+        ], capture_output=True, text=True, timeout=1800)  # 30 minutes timeout for complete historical sync
 
         return jsonify({
             "status": "success",
-            "message": "Sync completed - downloaded latest data from Garmin Connect",
+            "message": "Sync completed - downloaded ALL historical data from Garmin Connect for comprehensive athlete profiling",
             "output": result.stdout
         })
     except subprocess.TimeoutExpired:
@@ -236,6 +236,50 @@ def status():
             })
     except Exception as e:
         return jsonify({"status": "unhealthy", "error": str(e)}), 500
+
+# Global variable to store athlete profile (simple in-memory storage)
+athlete_profile = None
+
+@app.route('/profile', methods=['POST'])
+def store_athlete_profile():
+    try:
+        global athlete_profile
+        data = request.get_json()
+
+        # Store the profile data
+        athlete_profile = {
+            "profile_data": data.get('profile'),
+            "created_at": datetime.now().isoformat(),
+            "status": "stored"
+        }
+
+        return jsonify({
+            "status": "success",
+            "message": "Athlete profile stored successfully",
+            "created_at": athlete_profile["created_at"]
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/profile', methods=['GET'])
+def get_athlete_profile():
+    try:
+        global athlete_profile
+
+        if athlete_profile is None:
+            return jsonify({
+                "status": "not_found",
+                "message": "No athlete profile found. Please create one first.",
+                "profile": None
+            })
+
+        return jsonify({
+            "status": "success",
+            "profile": athlete_profile["profile_data"],
+            "created_at": athlete_profile["created_at"]
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080)

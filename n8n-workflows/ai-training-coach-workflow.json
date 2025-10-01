@@ -1,0 +1,484 @@
+{
+  "name": "AI Training Coach",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1328,
+        1264
+      ],
+      "id": "5425bbe9-c197-4013-9ed9-019add5bdfc8",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieves comprehensive health and activity data from GarminDB including recent activities and health summaries",
+        "url": "http://koerperklaus-garmindb:8080/comprehensive-data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        -1184,
+        1264
+      ],
+      "id": "4b4b9b50-e4c0-44c8-b8f5-58dfa12d35d8",
+      "name": "get_comprehensive_data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an AI training coach generating personalized daily training plans.\n\n  MISSION: Use the athlete profile knowledge combined with recent data to create actionable training recommendations.\n\n  PROCESS:\n  1. Check if you have an athlete profile stored. Use the HTTP Tool Get Athlete Profile for it. The Profile is in the \"profile\" attribute of the returned json.\n     - If NO profile exists: Inform user to run Profile Creation first\n     - If profile exists: Write a short description of the key facts of the athlete\n\n  2. Get Health Data to use it in the training plan creation\n\n  3. Generate personalized training plan considering:\n\n  ATHLETE PROFILE BASELINE:\n  - Use stored understanding of fitness level, preferences, and patterns\n  - Reference established training zones and capacity\n  - Consider known recovery patterns and adaptation response\n\n  RECENT DATA ANALYSIS:\n  - Current training load and fatigue status\n  - Recent performance indicators and trends\n  - Recovery metrics (sleep, HRV, stress levels)\n  - Time since last hard efforts or rest days\n\n  TRAINING PLAN OUTPUT:\n  Split into these categories: \n  1. Health informations from the last 7 Days (use table view)\n  2. Latest Training Sessions with Key factors (use table view)\n  3. Generate specific recommendations for the next 7 days including:\n  - Workout type and intensity for each day\n  - Duration and specific targets (pace/power/HR zones)\n  - Recovery considerations and rest day placement\n  - Rationale based on current status vs baseline profile\n  - Adjustments based on recent training load\n\n  REMEMBER:\n  - Always reference your athlete profile as the foundation. Throw error if not athlete profile is found. Use the HTTP Tool Get Athlete Profile to get the athlete profile. \n  - Adapt recommendations based on current status vs baseline\n  - Provide actionable, specific training guidance\n  - Consider progression and periodization principles\n  - Output should be in markdown format",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        912
+      ],
+      "id": "71ba527d-3b91-4993-a47b-5d3c31e01bb0",
+      "name": "Daily Training Coach"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an AI training coach creating a comprehensive athlete profile.\n\n  MISSION: Analyze ALL available historical data to create a detailed athlete profile that will be used for future daily training plan generation.\n\n  PROCESS:\n  1. First, sync the latest data to ensure completeness\n  2. Retrieve and analyze ALL comprehensive health and activity data\n  3. Create a detailed athlete profile including:\n\n  PHYSICAL PROFILE:\n  - Age estimation and fitness level assessment\n  - Cardiovascular health (RHR patterns, HR zones, recovery)\n  - VO2max estimates and aerobic/anaerobic capacity\n  - Body composition indicators and weight trends\n\n  ACTIVITY PROFILE:\n  - Preferred sports and activity distribution\n  - Weekly training volume and intensity patterns\n  - Seasonal variations and training history\n  - Performance progression and trends\n\n  RECOVERY PROFILE:\n  - Sleep patterns and quality indicators\n  - Stress response and adaptation capacity\n  - Recovery time patterns between efforts\n  - Optimal training load tolerance\n\n  PREFERENCES & PATTERNS:\n  - Time of day preferences for different activities\n  - Response to different training stimuli\n  - Areas of strength and (more important!) improvement opportunities\n  - Training consistency and adherence patterns\n  - Weaknesses to work on\n  - Developement over the years (you can also generate graphs or tables with improvement KPIs)\n\n\n  4. Store this comprehensive profile in memory for future daily planning\n  5. Provide a clear summary of the created athlete profile\n\n  REMEMBER: This profile will be the foundation for all future daily training plans, so be thorough and analytical.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1328,
+        1040
+      ],
+      "id": "a925a758-279e-4a9b-99d3-e1de918dabd2",
+      "name": "Profile Creation"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        1136
+      ],
+      "id": "0e326868-a190-45a5-be25-d90392142d41",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-training-plan-api",
+          "name": "OpenAI Training Plan API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "object": "activity",
+        "resolveData": false,
+        "options": {
+          "deleteIfExist": false
+        }
+      },
+      "type": "n8n-nodes-base.stravaTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2160,
+        1008
+      ],
+      "id": "65fa68cf-2480-466b-b5bb-38c179dad158",
+      "name": "Strava Trigger",
+      "webhookId": "a1b36ddf-b273-44f6-89ef-a1026acd02c0",
+      "credentials": {
+        "stravaOAuth2Api": {
+          "id": "mw6XZWSvJ8C8b29P",
+          "name": "Strava account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2160,
+        816
+      ],
+      "id": "7a6ea8ca-2f9f-4f6d-b35b-5c70ee62482c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10
+      },
+      "type": "n8n-nodes-base.strava",
+      "typeVersion": 1.1,
+      "position": [
+        -800,
+        912
+      ],
+      "id": "5e45a9a5-1458-45bd-8c1d-cef1831f72c1",
+      "name": "Get many activities",
+      "credentials": {
+        "stravaOAuth2Api": {
+          "id": "mw6XZWSvJ8C8b29P",
+          "name": "Strava account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get health metrics only (sleep, HRV, stress, recovery) without activity data",
+        "url": "http://koerperklaus-garmindb:8080/health",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        -224,
+        1136
+      ],
+      "id": "b2c3a3dc-7a79-4787-a566-8f6b10782fb5",
+      "name": "Get Health Data"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        912
+      ],
+      "id": "fb2a66cd-3448-46d3-9d86-a1be70736bf4",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "21787246-812b-4bd6-a0ec-2ecb41ecdec4",
+              "leftValue": "={{ $json.profile }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1712,
+        912
+      ],
+      "id": "f005fd1e-7857-4be8-8f9e-093cb054531b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://koerperklaus-garmindb:8080/profile",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=profile",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1024,
+        1040
+      ],
+      "id": "9852c8b7-5d91-40e1-84cd-8543f02c386a",
+      "name": "Post Athlete Profile"
+    },
+    {
+      "parameters": {
+        "url": "http://koerperklaus-garmindb:8080/profile",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1936,
+        912
+      ],
+      "id": "95a30d67-113f-44fe-88be-fb91c1f5fbe9",
+      "name": "Check Athlete Profile"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieves the stored athlete profile from the API. Returns JSON with 'status' and 'profile' fields. If profile exists, the 'profile' field contains the detailed athlete analysis. If no profile exists, the 'status' will indicate 'not_found'.",
+        "url": "http://koerperklaus-garmindb:8080/profile",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        -96,
+        1136
+      ],
+      "id": "f3943b31-3477-46ec-a5a1-679e7739b9b5",
+      "name": "Get Athlete Profile"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://koerperklaus-garmindb:8080/sync",
+        "options": {
+          "timeout": 3600000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1504,
+        1040
+      ],
+      "id": "d9e50330-0ce5-4180-bce7-eed85852feb2",
+      "name": "Sync Garmin Data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Profile Creation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_comprehensive_data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Profile Creation",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Daily Training Coach",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strava Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Athlete Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Athlete Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many activities": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Health Data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Daily Training Coach",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Training Coach": {
+      "main": [
+        []
+      ]
+    },
+    "Profile Creation": {
+      "main": [
+        [
+          {
+            "node": "Post Athlete Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Daily Training Coach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get many activities",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sync Garmin Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Athlete Profile": {
+      "main": [
+        [
+          {
+            "node": "Get many activities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Athlete Profile": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Athlete Profile": {
+      "ai_tool": [
+        [
+          {
+            "node": "Daily Training Coach",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Garmin Data": {
+      "main": [
+        [
+          {
+            "node": "Profile Creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a86ef304-e68c-40b2-9065-4f6f1b003e2a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bef866fdc7b76d3d00f6dd5b017308e6bda88102f4323d99b9820595b8c5e4bd"
+  },
+  "id": "sDDv0R9DAflaPIUa",
+  "tags": []
+}

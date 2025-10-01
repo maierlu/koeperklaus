@@ -14,6 +14,8 @@ services:
       - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=${TIMEZONE:-UTC}
       - OPENAI_API_KEY=${OPENAI_API_KEY}  # Pass OpenAI API key to container
+      - STRAVA_CLIENT_ID=${STRAVA_CLIENT_ID}  # Pass Strava Client ID to container
+      - STRAVA_CLIENT_SECRET=${STRAVA_CLIENT_SECRET}  # Pass Strava Client Secret to container
     volumes:
       - ./data/n8n:/home/node/.n8n
       - ./data/garmindb:/garmindb:ro  # Read-only access to GarminDB data
@@ -26,7 +28,7 @@ services:
     depends_on:
       - garmindb
 
-  # GarminDB data collection service  
+  # GarminDB data collection service
   garmindb:
     build:
       context: ./garmindb
