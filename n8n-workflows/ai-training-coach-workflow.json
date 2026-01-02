@@ -9,7 +9,9 @@
           "mode": "list",
           "cachedResultName": "gpt-5-mini"
         },
-        "options": {}
+        "options": {
+          "timeout": 600000
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -288,7 +290,7 @@
         "method": "POST",
         "url": "http://koerperklaus-garmindb:8080/sync",
         "options": {
-          "timeout": 3600000
+          "timeout": 7200000
         }
       },
       "type": "n8n-nodes-base.httpRequest",

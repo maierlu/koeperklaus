@@ -16,7 +16,7 @@ def sync_garmin():
             '--download', '--import', '--analyze',
             '--all',     # Download all data types (activities, monitoring, sleep, rhr, weight)
             '--latest'   # With config set to 10,000 activities and start dates from 2018, this gets comprehensive historical data
-        ], capture_output=True, text=True, timeout=1800)  # 30 minutes timeout for complete historical sync
+        ], capture_output=True, text=True, timeout=7200)  # 120 minutes timeout for complete historical sync
 
         return jsonify({
             "status": "success",
@@ -31,8 +31,8 @@ def sync_garmin():
 @app.route('/health', methods=['GET'])
 def get_health_data():
     try:
-        # Calculate date range for last 14 days
-        cutoff_date = datetime.now() - timedelta(days=14)
+        # Calculate date range - get all data since 2024
+        cutoff_date = datetime(2024, 1, 1)
         health_data = {}
 
         # Sleep data from garmin_summary.db
@@ -127,8 +127,8 @@ def get_activities():
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row
 
-        # Query recent activities (last 14 days)
-        cutoff_date = datetime.now() - timedelta(days=14)
+        # Query all activities since 2024
+        cutoff_date = datetime(2024, 1, 1)
         query = """
         SELECT *
         FROM activities
